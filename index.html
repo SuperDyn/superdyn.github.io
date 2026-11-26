@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="SuperDyn preserves thin structures when decomposing deforming objects into superquadrics.">
+  <title>SuperDyn — Superquadric Decompositions of Deforming Objects</title>
+  <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;600&amp;family=Noto+Sans:wght@400;600;700&amp;display=swap">
+  <link rel="stylesheet" href="media/comparison.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <main id="main" class="wrap">
+    <section class="paper-head" aria-labelledby="paper-title">
+      <h1 id="paper-title"><span>SuperDyn</span>Preserving Thin Structures in Superquadric Decompositions of Deforming Objects</h1>
+      <div class="authors">
+        <p class="author-list"><span>Nir Tevet<sup>1</sup></span><span>Yoni Kasten<sup>1,2</sup></span></p>
+        <p class="affiliation"><span><sup>1</sup>Technion &ndash; Israel Institute of Technology</span> &nbsp; <span><sup>2</sup>NVIDIA Research</span></p>
+      </div>
+      <nav class="resources" aria-label="Paper resources">
+        <button type="button" disabled title="Public PDF coming soon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H6z M14 2v6h5 M9 13h7 M9 17h6"/></svg>Paper (PDF)</button>
+        <button type="button" disabled title="Awaiting arXiv publication"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3l16 18 M18 5L5 21 M7 3l12 13"/></svg>arXiv</button>
+        <button type="button" disabled title="Code link coming soon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5 M17 7l5 5-5 5 M14 4l-4 16"/></svg>Code</button>
+      </nav>
+      <nav class="paper-links" aria-label="Project sections"><a href="#why-thin">Thin structures</a><a href="#method">Method</a><a href="#baselines">3D comparisons</a><a href="#planning">Motion planning</a></nav>
+    </section>
+    
+<p class="tldr"><strong>TL;DR</strong> &mdash; SuperDyn represents deforming objects with moving superquadrics that preserve thin structures, helping robots plan paths around obstacles in dynamic scenes.</p>
+<figure class="film"><video controls playsinline preload="metadata" autoplay muted loop poster="media/spot-navigation.webp" src="media/spot-navigation.mp4" aria-label="A tusk takes up little volume, but it can block a path. Watch Spot navigate the same moving obstacles with SuperDyn and SuperFlex."></video><figcaption>A tusk takes up little volume, but it can block a path. Watch Spot navigate the same moving obstacles with SuperDyn and SuperFlex.</figcaption></figure>
+<section class="section prose" id="abstract"><h2>Abstract</h2>
+      <p>Simulation and motion planning need compact collision proxies that preserve the geometry of deforming objects. We show that missed thin parts account for most invalid planned paths, even though their absence barely affects volumetric IoU. We introduce <strong>Thin-Structure Recall (TSR)</strong> to measure thin-part coverage and a <strong>motion-planning benchmark</strong> to evaluate how well a proxy supports collision avoidance.</p>
+
+      <p><strong>SuperDyn</strong> adapts feed-forward superquadric networks to deforming objects without adding network components. <strong>Interior-weighted occupancy supervision</strong> encourages the network to cover thin parts. <strong>Region-balanced sampling</strong> draws the same number of input points from each region around a farthest-point anchor, giving parts with little surface area better representation in the input point cloud. SuperDyn fits primitives to a single keyframe and propagates them through the sequence, preserving their shapes and identities over time.</p>
+
+      <p>Applied to SuperFlex and SuperDec, SuperDyn outperforms all evaluated primitive-based baselines in planning. It achieves <strong>up to 95.1% planning success</strong>, comparable to convex decomposition, while using <strong>8&ndash;56&times; less storage</strong> and building proxies <strong>over 5&times; faster</strong>.</p>
+    </section>
+<section class="section story" id="why-thin"><h2>Why Thin Structures Matter</h2><p>Two decompositions can achieve similar volumetric IoU even when one misses a thin part. Thin-Structure Recall measures how much of the ground-truth thin region the primitives cover.</p>
+<figure class="film"><video controls playsinline preload="metadata"  src="media/tsr-extended.mp4" aria-label="Thin-Structure Recall and volumetric IoU"></video><figcaption>Thin-Structure Recall and volumetric IoU</figcaption></figure>
+</section><section class="section story" id="method"><h2>Method Overview</h2><p>SuperDyn balances point samples across a keyframe using farthest-point anchors, then fits superquadrics to the sampled geometry. Mesh correspondences carry each primitive through the sequence with a rigid transform.</p>
+<figure class="film"><video controls playsinline preload="metadata"  src="media/method-act6-rigid.mp4" aria-label="From a keyframe decomposition to moving primitives"></video><figcaption>From a keyframe decomposition to moving primitives</figcaption></figure>
+</section>
+<section class="section" id="baselines" aria-labelledby="baselines-title">
+      <div class="section-heading">
+        <h2 id="baselines-title">Compare models</h2>
+        <p>Explore five reconstructions with synchronized cameras and playback.</p>
+      </div>
+      <div class="comparison-panel">
+        <div class="comparison-heading"><h3 id="models-example-name">Elephant</h3></div>
+        <div class="model-grid" id="models-stage">
+          <article class="model-cell"><h4>SuperDyn + TTO</h4><div class="model-view" data-model><dl class="clip-metrics" hidden></dl></div></article>
+          <article class="model-cell"><h4>SuperDyn</h4><div class="model-view" data-model><dl class="clip-metrics" hidden></dl></div></article>
+          <article class="model-cell"><h4>SuperFlex + TTO + Kabsch</h4><div class="model-view" data-model><dl class="clip-metrics" hidden></dl></div></article>
+          <article class="model-cell"><h4>V-HACD</h4><div class="model-view" data-model><dl class="clip-metrics" hidden></dl></div></article>
+          <article class="model-cell"><h4>Thul et al.</h4><div class="model-view" data-model><dl class="clip-metrics" hidden></dl></div></article>
+          <p id="models-status" class="comparison-status" role="status">Loading models…</p>
+        </div>
+        <div class="comparison-controls">
+          <button type="button" id="models-play" disabled>Play</button>
+          <label for="models-frame">Frame</label>
+          <input type="range" id="models-frame" min="1" max="1" value="1" disabled>
+          <output id="models-frame-label" for="models-frame"></output>
+          <button type="button" id="models-reset" disabled>Reset view</button>
+        </div>
+      </div>
+      <div class="example-strip" id="model-examples" role="group" aria-label="Baseline comparison examples"></div>
+    </section>
+<section class="section" id="viewer" aria-labelledby="viewer-title">
+      <div class="section-heading">
+        <h2 id="viewer-title">Explore the decomposition</h2>
+        <p>Drag the divider to compare SuperDyn with the ground-truth mesh. Drag the model to rotate it and use the timeline to step through the motion.</p>
+      </div>
+      <div class="comparison-panel">
+        <div class="comparison-heading"><h3 id="example-name">Elephant</h3></div>
+        <div class="comparison-stage" id="comparison-stage">
+          <div class="comparison-canvas" id="comparison-canvas"></div>
+          <div class="comparison-label left">SuperDyn + TTO</div>
+          <div class="comparison-label right">Ground truth</div>
+          <dl class="clip-metrics comparison-metrics" id="comparison-metrics" hidden></dl>
+          <div class="comparison-divider" aria-hidden="true"><span id="comparison-handle">‹ ›</span></div>
+          <input id="comparison-split" class="comparison-split" type="range" min="0" max="100" value="50" aria-label="Comparison divider" disabled>
+          <p id="comparison-status" class="comparison-status" role="status">Loading 3D example…</p>
+        </div>
+        <div class="comparison-controls">
+          <button type="button" id="comparison-play" disabled>Play</button>
+          <label for="comparison-frame">Frame</label>
+          <input type="range" id="comparison-frame" min="1" max="1" value="1" disabled>
+          <output id="comparison-frame-label" for="comparison-frame"></output>
+          <button type="button" id="comparison-reset" disabled>Reset view</button>
+        </div>
+      </div>
+      <div class="example-strip" id="viewer-examples" role="group" aria-label="3D examples"></div>
+    </section>
+<section class="section story" id="planning"><h2>Motion Planning</h2><h3>Planning Benchmark Scenarios</h3><p>Across 2,211 scenarios, the planner succeeded in <strong>95.07%</strong> of cases with SuperDyn + TTO and <strong>83.72%</strong> with SuperFlex + TTO. In each example below, a spherical robot plans a path around a moving obstacle.</p><div class="scenario" data-scenarios><figure><video controls playsinline preload="metadata" src="media/deer-planning.mp4" poster="media/deer-planning.webp" aria-label="Selected planning scenario"></video><figcaption data-caption>Deer</figcaption></figure>
+      <div class="scenario-options" role="group" aria-label="Choose a planning scenario">
+        <button type="button" data-video="deer-planning" aria-pressed="true"><img src="media/deer-planning.webp" alt=""><span>Deer</span></button>
+        <button type="button" data-video="sword-shield-planning" aria-pressed="false"><img src="media/sword-shield-planning.webp" alt=""><span>Sword and shield</span></button>
+        <button type="button" data-video="dancer-planning" aria-pressed="false"><img src="media/dancer-planning.webp" alt=""><span>Dancer</span></button>
+        <button type="button" data-video="cattle-planning" aria-pressed="false"><img src="media/cattle-planning.webp" alt=""><span>Cattle</span></button>
+      </div></div><h3 class="robotics">Additional Robotics Applications</h3>
+<figure class="film"><video controls playsinline preload="metadata"  poster="media/robot-arm-navigation.webp" src="media/robot-arm-navigation.mp4" aria-label="A robotic arm transfers a cube between moving obstacles."></video><figcaption>A robotic arm transfers a cube between moving obstacles.</figcaption></figure>
+</section>
+<section class="section prose" id="bibtex"><h2>BibTeX</h2><p>Citation details will be added with the arXiv release.</p></section>
+</main>
+
+  <footer class="wrap site-footer"><a class="brand" href="#top">SuperDyn<span>.</span></a><a href="#top">Back to top ↑</a></footer>
+  <script defer src="site.js"></script>
+  <script defer src="media/three.min.js"></script>
+  <script defer src="media/OrbitControls.js"></script>
+  <script defer src="media/clip-metrics.js"></script>
+  <script defer src="media/viewer-support.js"></script>
+  <script defer src="media/comparison.js"></script>
+  <script defer src="media/model-comparison.js"></script>
+</body>
+</html>
+
+
+
