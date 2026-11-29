@@ -5,6 +5,8 @@
   const frameLabel = document.getElementById('models-frame-label');
   const play = document.getElementById('models-play');
   const reset = document.getElementById('models-reset');
+  const opacity = document.getElementById('models-gt-opacity');
+  const opacityLabel = document.getElementById('models-gt-value');
   const views = [...stage.querySelectorAll('[data-model]')];
   const metrics = views.map(view => view.querySelector('.clip-metrics'));
   const previews = [...document.querySelectorAll('[data-model-example]')];
@@ -14,7 +16,7 @@
     makeSqParts, setSqPose, addLighting, showClipMetrics, bindPlayback
   } = window.supplementaryViewer;
 
-  async function decodeModels({ packed, frames, targets, radius, models }) {
+  async function decodeModels({ packed, frames, targets, radius, models, gtAsset }) {
     const reader = makeReader(await unpack(packed, true));
     const decoded = models.map(model => {
       if (model.kind === 'sq') return readSq(model, frames.length, reader);
@@ -28,7 +30,21 @@
       };
     });
     reader.finish();
-    return { frames, targets, radius, models: decoded };
+    return { frames, targets, radius, models: decoded, gtAsset };
+  }
+
+  // Optional GT-only asset: gzipped little-endian frame-major positions, then triangle indices.
+  async function decodeGroundTruth({ frames, vertexCount, faceCount, packed, packedTailAsset }) {
+    if (!Array.isArray(frames) || !frames.length ||
+        !Number.isSafeInteger(vertexCount) || vertexCount <= 0 ||
+        !Number.isSafeInteger(faceCount) || faceCount <= 0) throw new Error('Invalid GT dimensions');
+    const tail = packedTailAsset ? await loadAsset(packedTailAsset, value => value) : '';
+    const reader = makeReader(await unpack(packed + tail, false));
+    const gt = reader.read(Float32Array, frames.length * vertexCount * 3);
+    const gtFaces = reader.read(Uint32Array, faceCount * 3);
+    reader.finish();
+    if (gtFaces.some(v => v >= vertexCount) || !gt.every(Number.isFinite)) throw new Error('Invalid GT mesh');
+    return { frames, vertexCount, gt, gtFaces };
   }
 
   function initialize() {
@@ -79,6 +95,46 @@
     let drawRequest = 0;
     let currentFrame = 0;
     let viewports = [];
+
+    function attachGroundTruth(data) {
+      if (data.frames.length !== active.frames.length ||
+          data.frames.some((id, i) => id !== active.frames[i])) throw new Error('GT frames do not match');
+      const stride = data.vertexCount * 3;
+      const shape = new THREE.BufferGeometry();
+      shape.setAttribute('position', new THREE.BufferAttribute(new Float32Array(stride), 3).setUsage(THREE.DynamicDrawUsage));
+      shape.setIndex(new THREE.BufferAttribute(data.gtFaces, 1));
+      const material = new THREE.MeshBasicMaterial({
+        color: 0x479db8, transparent: true, opacity: Number(opacity.value) / 100,
+        depthWrite: false, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+      });
+      for (const { scene } of active.modelViews) {
+        const ghost = new THREE.Mesh(shape, material);
+        ghost.frustumCulled = false;
+        ghost.renderOrder = 1;
+        scene.add(ghost);
+      }
+      active.overlay = { data, stride, shape, material };
+      opacity.disabled = false;
+      updateOpacity();
+      updateGroundTruth(currentFrame);
+    }
+
+    function updateGroundTruth(index) {
+      if (!active.overlay) return;
+      const { data, stride, shape } = active.overlay;
+      const position = shape.attributes.position;
+      position.array.set(data.gt.subarray(index * stride, (index + 1) * stride));
+      position.needsUpdate = true;
+    }
+
+    function updateOpacity() {
+      const amount = Number(opacity.value);
+      active.overlay.material.opacity = amount / 100;
+      active.overlay.material.visible = amount > 0;
+      opacityLabel.textContent = amount + '%';
+      requestDraw();
+    }
+    opacity.addEventListener('input', updateOpacity);
 
     function draw() {
       drawRequest = 0;
@@ -138,6 +194,7 @@
     function showFrame(index) {
       const { frames, targets, modelViews } = active;
       currentFrame = index;
+      updateGroundTruth(index);
       frame.value = index + 1;
       frameLabel.textContent = `${index + 1} / ${frames.length}`;
       frame.setAttribute('aria-valuetext', `Frame ${index + 1} of ${frames.length}`);
@@ -175,6 +232,8 @@
       stop();
       status.hidden = false;
       status.textContent = 'Loading models...';
+      opacity.disabled = true;
+      opacityLabel.textContent = 'Loading…';
       for (const control of [play, frame, reset]) control.disabled = true;
       try {
         const ttoId = button.dataset.ttoExample;
@@ -189,6 +248,10 @@
         }
         const models = tto ? [{ ...tto, kind: 'sq' }, ...batch.models] : batch.models;
         if (models.length !== views.length) throw new Error('Missing model geometry');
+        if (active?.overlay) {
+          active.overlay.shape.dispose();
+          active.overlay.material.dispose();
+        }
         releaseModelViews();
         active = { ...batch, modelViews: makeModelViews(models), zoom: ttoId === 'elephant' ? 1.35 : 1 };
         frame.max = active.frames.length;
@@ -201,9 +264,24 @@
         previews.forEach(preview => preview.setAttribute('aria-pressed', preview === button));
         status.hidden = true;
         for (const control of [play, frame, reset]) control.disabled = false;
+        opacityLabel.textContent = 'GT unavailable';
+        const gtAsset = button.dataset.gtExample || batch.gtAsset;
+        if (tto || gtAsset) {
+          try {
+            opacityLabel.textContent = 'Loading…';
+            const truth = tto || await loadAsset(gtAsset, decodeGroundTruth);
+            if (token !== selection) return;
+            attachGroundTruth(truth);
+          } catch (error) {
+            if (token !== selection) return;
+            opacityLabel.textContent = 'GT unavailable';
+            console.warn('Could not load the ground-truth overlay', error);
+          }
+        }
       } catch (error) {
         if (token !== selection) return;
         status.textContent = 'The models could not be loaded. Select a preview to try again.';
+        opacityLabel.textContent = 'GT unavailable';
         console.error(error);
       }
     };

@@ -37,7 +37,7 @@
       <p>Applied to SuperFlex and SuperDec, SuperDyn outperforms all evaluated primitive-based baselines in planning. It achieves <strong>up to 95.1% planning success</strong>, comparable to convex decomposition, while using <strong>8&ndash;56&times; less storage</strong> and building proxies <strong>over 5&times; faster</strong>.</p>
     </section>
 <section class="section story" id="why-thin"><h2>Why Thin Structures Matter</h2><p>Two decompositions can achieve similar volumetric IoU even when one misses a thin part. Thin-Structure Recall measures how much of the ground-truth thin region the primitives cover.</p>
-<figure class="film"><video controls playsinline preload="metadata"  src="media/tsr-extended.mp4" aria-label="Thin-Structure Recall and volumetric IoU"></video><figcaption>Thin-Structure Recall and volumetric IoU</figcaption></figure>
+<figure class="film"><video controls playsinline preload="metadata"  src="media/tsr-final-comparisons.mp4" aria-label="Thin-Structure Recall and volumetric IoU"></video><figcaption>Thin-Structure Recall and volumetric IoU</figcaption></figure>
 </section><section class="section story" id="method"><h2>Method Overview</h2><p>SuperDyn balances point samples across a keyframe using farthest-point anchors, then fits superquadrics to the sampled geometry. Mesh correspondences carry each primitive through the sequence with a rigid transform.</p>
 <figure class="film"><video controls playsinline preload="metadata"  src="media/method-act6-rigid.mp4" aria-label="From a keyframe decomposition to moving primitives"></video><figcaption>From a keyframe decomposition to moving primitives</figcaption></figure>
 </section>
@@ -62,6 +62,11 @@
           <input type="range" id="models-frame" min="1" max="1" value="1" disabled>
           <output id="models-frame-label" for="models-frame"></output>
           <button type="button" id="models-reset" disabled>Reset view</button>
+        </div>
+        <div class="comparison-controls">
+          <label for="models-gt-opacity">GT overlay opacity</label>
+          <input type="range" id="models-gt-opacity" min="0" max="100" value="50" disabled>
+          <output for="models-gt-opacity" id="models-gt-value">50%</output>
         </div>
       </div>
       <div class="example-strip" id="model-examples" role="group" aria-label="Baseline comparison examples"></div>

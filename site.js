@@ -62,7 +62,9 @@
   const independentTto = new Set(['crouch-turn', 'cattle-run', 'walk-a', 'walk-b', 'dance', 'walk-c', 'ladder-climb']);
   addExamples('model-examples', baselineExamples, id => {
     const modelExample = id === 'elephant' ? 'models' : `models-${id}`;
-    return independentTto.has(id) ? { modelExample } : { modelExample, ttoExample: id };
+    return independentTto.has(id)
+      ? { modelExample, gtExample: `gt-${id}` }
+      : { modelExample, ttoExample: id };
   });
 
   for (const gallery of document.querySelectorAll('[data-scenarios]')) {
