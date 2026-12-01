@@ -9,15 +9,6 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;600&amp;family=Noto+Sans:wght@400;600;700&amp;display=swap">
   <link rel="stylesheet" href="media/comparison.css">
   <link rel="stylesheet" href="style.css">
-  <style>
-    #privacy-settings { border: 0; padding: 0; background: none; color: var(--muted); font: inherit; font-size: .92rem; cursor: pointer; text-decoration: underline; }
-    #privacy-options { position: fixed; z-index: 100; inset: auto 1rem 1rem; max-width: 58rem; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .85rem 1rem; padding: .9rem 1.1rem; border: 1px solid var(--border); border-radius: .75rem; background: white; color: var(--ink); box-shadow: 0 .3rem 1.1rem #17213926; font-size: .9rem; }
-    #privacy-options[hidden] { display: none; }
-    #privacy-options > div:first-child { flex: 1 1 20rem; }
-    #privacy-options p { margin: .25rem 0 0; }
-    .privacy-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
-    .privacy-actions button { cursor: pointer; color: var(--ink); }
-  </style>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -130,78 +121,7 @@
     </section>
 </main>
 
-  <footer class="wrap site-footer"><a class="brand" href="#top">SuperDyn<span>.</span></a><button id="privacy-settings" type="button" aria-controls="privacy-options">Privacy settings</button><a href="#top">Back to top ↑</a></footer>
-  <aside id="privacy-options" aria-labelledby="privacy-title" hidden>
-    <div>
-      <strong id="privacy-title">Website analytics</strong>
-      <p>With your permission, SuperDyn uses Google Analytics cookies to measure visits and time spent on this site. <a href="https://policies.google.com/technologies/partner-sites">How Google uses this data</a>. You can change your choice in Privacy settings.</p>
-    </div>
-    <div class="privacy-actions">
-      <button class="action secondary" type="button" data-choice="decline">Continue without analytics</button>
-      <button class="action secondary" type="button" data-choice="allow">Allow analytics</button>
-    </div>
-  </aside>
-  <script>
-  (() => {
-    const measurementId = 'G-RJ9NVVZ7X7';
-    const choiceKey = 'superdyn-analytics-choice';
-    const disableKey = 'ga-disable-' + measurementId;
-    const panel = document.getElementById('privacy-options');
-    const settings = document.getElementById('privacy-settings');
-    let loaded = false;
-
-    function enableAnalytics() {
-      window[disableKey] = false;
-      if (loaded) return;
-      loaded = true;
-      window.dataLayer = window.dataLayer || [];
-      function gtag() { window.dataLayer.push(arguments); }
-
-      gtag('js', new Date());
-      gtag('config', measurementId, {
-        allow_google_signals: false,
-        allow_ad_personalization_signals: false,
-        cookie_domain: 'none'
-      });
-      const tag = document.createElement('script');
-      tag.async = true;
-      tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurementId;
-      document.head.append(tag);
-    }
-
-    function disableAnalytics() {
-      window[disableKey] = true;
-      for (const entry of document.cookie.split(';')) {
-        const name = entry.trim().split('=')[0];
-        if (name === '_ga' || /^_ga_[A-Z0-9]+$/i.test(name)) {
-          document.cookie = name + '=; Max-Age=0; Path=/; Secure; SameSite=Lax';
-        }
-      }
-    }
-
-    let choice;
-    try { choice = localStorage.getItem(choiceKey); } catch {}
-    if (choice === 'allow') enableAnalytics();
-    else if (choice !== 'decline') panel.hidden = false;
-
-    settings.addEventListener('click', () => {
-      panel.hidden = false;
-      panel.querySelector('button').focus();
-    });
-
-    for (const button of panel.querySelectorAll('button[data-choice]')) {
-      button.addEventListener('click', () => {
-        const wasInPanel = panel.contains(document.activeElement);
-        choice = button.dataset.choice;
-        try { localStorage.setItem(choiceKey, choice); } catch {}
-        if (choice === 'allow') enableAnalytics();
-        else disableAnalytics();
-        panel.hidden = true;
-        if (wasInPanel) settings.focus();
-      });
-    }
-  })();
-  </script>
+  <footer class="wrap site-footer"><a class="brand" href="#top">SuperDyn<span>.</span></a><a href="#top">Back to top ↑</a></footer>
   <script defer src="site.js"></script>
   <script defer src="media/three.min.js"></script>
   <script defer src="media/OrbitControls.js"></script>
